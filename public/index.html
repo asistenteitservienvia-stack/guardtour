@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#1a7fb5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/manifest.json">
+<title>GuardTour</title>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--brand:#1a7fb5;--accent:#e67e22;--danger:#d94040;--success:#2d8a56;--bg:#f5f6f8;--card:#fff;--border:#e5e7ec;--text:#1a1d26;--muted:#8b91a3;--subtle:#c4c8d4}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;-webkit-tap-highlight-color:transparent}
+.hidden{display:none!important}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:12px 20px;border-radius:12px;border:none;font-weight:600;font-size:14px;cursor:pointer;font-family:inherit;transition:all .15s;width:100%}
+.btn-brand{background:var(--brand);color:#fff}
+.btn-accent{background:var(--accent);color:#fff}
+.btn-danger{background:var(--danger);color:#fff}
+.btn-success{background:var(--success);color:#fff}
+.btn-ghost{background:transparent;border:1px solid var(--border);color:var(--muted)}
+.btn:active{transform:scale(.97)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px}
+input,select,textarea{width:100%;padding:12px;border-radius:10px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:14px;font-family:inherit;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--brand)}
+.badge{display:inline-flex;padding:3px 10px;border-radius:6px;font-size:11px;font-weight:600}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%,75%{transform:translateX(-6px)}50%{transform:translateX(6px)}}
+.fade-in{animation:fadeIn .25s ease}
+.shake{animation:shake .35s ease}
+.pulse{animation:pulse 2s infinite}
+
+/* Login */
+.login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.login-box{width:100%;max-width:380px}
+.logo{text-align:center;margin-bottom:32px}
+.logo-icon{width:56px;height:56px;border-radius:16px;background:var(--brand);display:inline-flex;align-items:center;justify-content:center;margin-bottom:12px;box-shadow:0 4px 16px #1a7fb530}
+.logo h1{font-size:22px;font-weight:800;letter-spacing:-.03em}
+.logo p{font-size:13px;color:var(--muted);margin-top:4px}
+.guard-btn{display:flex;align-items:center;gap:12px;padding:14px 16px;background:var(--card);border:1px solid var(--border);border-radius:12px;cursor:pointer;width:100%;font-family:inherit;margin-bottom:8px;transition:all .15s;text-align:left}
+.guard-btn:active{border-color:var(--brand)}
+.avatar{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex-shrink:0}
+.pin-dots{display:flex;justify-content:center;gap:14px;margin-bottom:24px}
+.pin-dot{width:14px;height:14px;border-radius:50%;border:2px solid var(--subtle);transition:all .2s}
+.pin-dot.filled{background:var(--brand);border-color:var(--brand)}
+.pin-dot.error{background:var(--danger);border-color:var(--danger)}
+.numpad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:240px;margin:0 auto}
+.numpad button{height:52px;border-radius:12px;border:1px solid var(--border);background:var(--card);color:var(--text);font-size:20px;font-weight:600;cursor:pointer;font-family:inherit;transition:all .1s}
+.numpad button:active{background:var(--bg)}
+.numpad button.empty{border:none;background:transparent;cursor:default}
+
+/* App */
+.app-header{padding:12px 16px;background:var(--card);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:20}
+.app-content{padding:14px 14px 90px;max-width:480px;margin:0 auto}
+.app-nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--border);display:flex;justify-content:space-around;padding:6px 0 max(10px,env(safe-area-inset-bottom));z-index:20}
+.nav-btn{background:none;border:none;cursor:pointer;text-align:center;font-family:inherit;padding:6px 16px;border-radius:10px}
+.nav-btn.active{background:#1a7fb512}
+.nav-btn .em{font-size:18px}
+.nav-btn .label{font-size:10px;margin-top:1px}
+
+/* SOS */
+.sos-btn{position:fixed;bottom:72px;right:14px;width:54px;height:54px;border-radius:50%;background:var(--danger);border:3px solid #fdeaea;color:#fff;font-size:11px;font-weight:800;cursor:pointer;z-index:25;font-family:inherit;box-shadow:0 4px 14px #d9404035;letter-spacing:.04em}
+
+/* QR Scanner */
+#qr-reader{width:100%;max-width:300px;margin:0 auto}
+#qr-reader video{border-radius:12px!important}
+
+/* Round */
+.cp-item{display:flex;align-items:center;gap:10px;padding:12px;background:var(--card);border:1px solid var(--border);border-radius:10px;margin-bottom:6px;transition:all .3s}
+.cp-item.scanned{border-color:#2d8a5640}
+.cp-icon{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+.timer{font-size:28px;font-weight:700;font-family:monospace;letter-spacing:-.02em}
+.progress-bar{height:8px;background:var(--border);border-radius:4px;overflow:hidden}
+.progress-fill{height:100%;border-radius:4px;transition:width .5s}
+
+/* Status */
+.status-dot{width:6px;height:6px;border-radius:50%;display:inline-block}
+.online-badge{display:flex;align-items:center;gap:4px;padding:3px 8px;border-radius:6px;font-size:10px;font-weight:600}
+</style>
+</head>
+<body>
+
+<!-- ============ LOGIN SCREEN ============ -->
+<div id="screen-login" class="login-wrap">
+  <div class="login-box">
+    <div class="logo">
+      <div class="logo-icon"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M12 2L3 7v5c0 5.25 3.83 10.16 9 11.25C17.17 22.16 21 17.25 21 12V7L12 2z" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <h1>GuardTour</h1>
+      <p>Sistema de Rondas · Grupo SARP</p>
+    </div>
+    <div id="login-profiles" class="fade-in"></div>
+    <div id="login-pin" class="hidden fade-in">
+      <button onclick="showProfiles()" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:13px;margin-bottom:14px;font-family:inherit">‹ Cambiar perfil</button>
+      <div id="pin-guard-info" style="text-align:center;margin-bottom:16px"></div>
+      <p style="text-align:center;font-size:13px;color:var(--muted);margin-bottom:18px">Ingresa tu PIN</p>
+      <div class="pin-dots" id="pin-dots"><div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div></div>
+      <div id="pin-error" style="text-align:center;color:var(--danger);font-size:12px;margin-bottom:8px" class="hidden"></div>
+      <div class="numpad" id="numpad"></div>
+    </div>
+    <div style="text-align:center;margin-top:24px">
+      <a href="/admin.html" style="font-size:12px;color:var(--muted);text-decoration:none">Acceso Administrador →</a>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MAIN APP ============ -->
+<div id="screen-app" class="hidden">
+  <header class="app-header">
+    <div style="display:flex;align-items:center;gap:10px">
+      <div class="avatar" id="app-avatar"></div>
+      <div>
+        <div style="font-weight:600;font-size:13px" id="app-name"></div>
+        <div style="font-size:10.5px;color:var(--muted)" id="app-turno"></div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px">
+      <div class="online-badge" id="online-badge"><div class="status-dot"></div><span></span></div>
+      <button onclick="logout()" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:11px;font-family:inherit">Salir</button>
+    </div>
+  </header>
+
+  <div class="app-content" id="app-content"></div>
+
+  <button class="sos-btn" onclick="sendPanic()">SOS</button>
+
+  <nav class="app-nav">
+    <button class="nav-btn active" onclick="navigate('round')" data-nav="round"><div class="em">🛡️</div><div class="label" style="color:var(--brand);font-weight:700">Ronda</div></button>
+    <button class="nav-btn" onclick="navigate('incidents')" data-nav="incidents"><div class="em">📋</div><div class="label">Novedades</div></button>
+    <button class="nav-btn" onclick="navigate('history')" data-nav="history"><div class="em">📊</div><div class="label">Historial</div></button>
+    <button class="nav-btn" onclick="navigate('shift')" data-nav="shift"><div class="em">🔄</div><div class="label">Turno</div></button>
+  </nav>
+</div>
+
+<!-- ============ SOS OVERLAY ============ -->
+<div id="sos-overlay" class="hidden" style="position:fixed;inset:0;background:#d9404015;z-index:50;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px);padding:20px">
+  <div class="card" style="text-align:center;max-width:300px;border:2px solid var(--danger)">
+    <div style="font-size:36px;margin-bottom:10px">🚨</div>
+    <h3 style="color:var(--danger);font-size:17px;font-weight:700;margin-bottom:8px">ALERTA ENVIADA</h3>
+    <p id="sos-msg" style="color:var(--muted);font-size:13px;line-height:1.5;margin-bottom:16px">Tu ubicación fue enviada al supervisor.</p>
+    <button class="btn btn-danger" onclick="closePanic()">Entendido</button>
+  </div>
+</div>
+
+<!-- ============ SHIFT OVERLAY ============ -->
+<div id="shift-overlay" class="hidden" style="position:fixed;inset:0;background:#2d8a5615;z-index:50;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px);padding:20px">
+  <div class="card" style="text-align:center;max-width:300px;border:2px solid var(--success)">
+    <div style="font-size:36px;margin-bottom:10px">🔄</div>
+    <h3 style="color:var(--success);font-size:17px;font-weight:700;margin-bottom:8px">TURNO ENTREGADO</h3>
+    <p style="color:var(--muted);font-size:13px;line-height:1.5;margin-bottom:6px">Turno entregado correctamente a:</p>
+    <p id="shift-incoming-name" style="font-weight:700;font-size:16px;margin-bottom:16px"></p>
+    <p style="color:var(--muted);font-size:11px">Cerrando sesión...</p>
+  </div>
+</div>
+
+<!-- ============ QR SCANNER OVERLAY ============ -->
+<div id="qr-overlay" class="hidden" style="position:fixed;inset:0;background:var(--bg);z-index:40;display:flex;flex-direction:column;align-items:center;padding:20px;padding-top:60px">
+  <h3 style="font-size:16px;font-weight:700;margin-bottom:16px">Escanear Checkpoint</h3>
+  <div id="qr-reader"></div>
+  <p id="qr-status" style="margin-top:16px;font-size:13px;color:var(--muted);text-align:center;line-height:1.5">Apunta la cámara al código QR</p>
+  <button id="qr-retry-btn" class="btn btn-brand hidden" onclick="closeScanner();setTimeout(openScanner,300)" style="margin-top:12px;max-width:200px">Reintentar</button>
+  <button class="btn btn-ghost" onclick="closeScanner()" style="margin-top:10px;max-width:200px">Cancelar</button>
+</div>
+
+<!-- ============ INCIDENT FORM OVERLAY ============ -->
+<div id="incident-overlay" class="hidden" style="position:fixed;inset:0;background:#00000025;z-index:40;display:flex;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(3px)">
+  <div class="card" style="max-width:400px;width:100%;max-height:85vh;overflow-y:auto;border-radius:18px">
+    <h3 style="font-size:16px;font-weight:700;margin-bottom:16px">Reportar Novedad</h3>
+    <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:5px">Checkpoint</label>
+    <select id="inc-checkpoint" style="margin-bottom:12px"></select>
+    <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:5px">Urgencia</label>
+    <div style="display:flex;gap:6px;margin-bottom:12px" id="inc-urgency-btns"></div>
+    <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:5px">Título</label>
+    <input id="inc-title" placeholder="Ej: Puerta forzada" style="margin-bottom:12px">
+    <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:5px">Descripción</label>
+    <textarea id="inc-desc" rows="3" placeholder="Describe lo observado..." style="margin-bottom:12px;resize:vertical"></textarea>
+    <input type="file" id="inc-photo" accept="image/*" capture="environment" style="margin-bottom:14px">
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-ghost" onclick="closeIncidentForm()">Cancelar</button>
+      <button class="btn btn-brand" onclick="submitIncident()">Enviar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// =============================================
+// CONFIG & STATE
+// =============================================
+const API = '/api';
+let token = localStorage.getItem('gt_token');
+let user = JSON.parse(localStorage.getItem('gt_user') || 'null');
+let guards = [];
+let schedules = [];
+let myAssignments = [];
+let activeRound = null;
+let gpsWatchId = null;
+let gpsTrail = [];
+let timerInterval = null;
+let elapsed = 0;
+let currentView = 'round';
+let selectedGuardId = null;
+let pin = '';
+let qrScanner = null;
+let checkpointsList = [];
+let incUrgency = 'medium';
+
+// Offline queue
+let offlineQueue = JSON.parse(localStorage.getItem('gt_offline') || '[]');
+
+// =============================================
+// API HELPERS
+// =============================================
+async function api(path, opts = {}) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (token) headers['Authorization'] = 'Bearer ' + token;
+  try {
+    const res = await fetch(API + path, { ...opts, headers: { ...headers, ...opts.headers } });
+    if (res.status === 401) { logout(); return null; }
+    return await res.json();
+  } catch (err) {
+    console.error('API error:', err);
+    return null;
+  }
+}
+
+function isOnline() { return navigator.onLine; }
+function updateOnlineBadge() {
+  const el = document.getElementById('online-badge');
+  if (!el) return;
+  const on = isOnline();
+  el.querySelector('.status-dot').style.background = on ? 'var(--success)' : 'var(--danger)';
+  el.querySelector('span').textContent = on ? 'Online' : 'Offline';
+  el.style.background = on ? '#2d8a5612' : '#d9404012';
+  el.querySelector('span').style.color = on ? 'var(--success)' : 'var(--danger)';
+}
+
+window.addEventListener('online', () => { updateOnlineBadge(); syncOffline(); });
+window.addEventListener('offline', updateOnlineBadge);
+
+async function syncOffline() {
+  if (offlineQueue.length === 0 || !isOnline()) return;
+  try {
+    const data = { rounds: [], incidents: [], panic_alerts: [] };
+    offlineQueue.forEach(item => {
+      if (item.type === 'round') data.rounds.push(item.data);
+      else if (item.type === 'incident') data.incidents.push(item.data);
+      else if (item.type === 'panic') data.panic_alerts.push(item.data);
+    });
+    const res = await api('/sync', { method: 'POST', body: JSON.stringify(data) });
+    if (res && res.success) {
+      offlineQueue = [];
+      localStorage.setItem('gt_offline', '[]');
+    }
+  } catch (e) { console.error('Sync error:', e); }
+}
+
+// =============================================
+// LOGIN
+// =============================================
+async function initLogin() {
+  document.getElementById('screen-login').classList.remove('hidden');
+  document.getElementById('screen-app').classList.add('hidden');
+  const data = await api('/auth/guards');
+  if (data) { guards = data; showProfiles(); }
+}
+
+function showProfiles() {
+  document.getElementById('login-profiles').classList.remove('hidden');
+  document.getElementById('login-pin').classList.add('hidden');
+  pin = '';
+  selectedGuardId = null;
+  let html = '<p style="font-size:14px;color:var(--muted);margin-bottom:12px;font-weight:500">Selecciona tu perfil</p>';
+  guards.forEach(g => {
+    html += `<button class="guard-btn" onclick="selectGuard('${g.id}')">
+      <div class="avatar" style="background:${g.color}14;color:${g.color}">${g.avatar}</div>
+      <div style="flex:1"><div style="font-weight:600;font-size:14px;color:var(--text)">${g.name}</div>
+      <div style="font-size:12px;color:var(--muted)">${g.turno}</div></div>
+      <span style="color:var(--subtle);font-size:16px">›</span></button>`;
+  });
+  document.getElementById('login-profiles').innerHTML = html;
+}
+
+function selectGuard(id) {
+  selectedGuardId = id;
+  pin = '';
+  const g = guards.find(x => x.id === id);
+  document.getElementById('login-profiles').classList.add('hidden');
+  document.getElementById('login-pin').classList.remove('hidden');
+  document.getElementById('pin-guard-info').innerHTML = `
+    <div style="display:inline-flex;align-items:center;gap:10px;padding:8px 16px;background:var(--card);border-radius:12px;border:1px solid var(--border)">
+      <div class="avatar" style="width:32px;height:32px;border-radius:8px;font-size:12px;background:${g.color}14;color:${g.color}">${g.avatar}</div>
+      <span style="font-weight:600;font-size:14px">${g.name}</span>
+    </div>`;
+  document.getElementById('pin-error').classList.add('hidden');
+  updatePinDots();
+  buildNumpad();
+}
+
+function buildNumpad() {
+  const keys = [1,2,3,4,5,6,7,8,9,null,0,'⌫'];
+  let html = '';
+  keys.forEach(k => {
+    if (k === null) html += '<button class="empty" disabled></button>';
+    else if (k === '⌫') html += `<button onclick="pinBackspace()" style="font-size:18px;color:var(--muted)">⌫</button>`;
+    else html += `<button onclick="pinDigit('${k}')">${k}</button>`;
+  });
+  document.getElementById('numpad').innerHTML = html;
+}
+
+// Soporte teclado físico para PIN
+document.addEventListener('keydown', (e) => {
+  if (document.getElementById('login-pin').classList.contains('hidden')) return;
+  if (e.key >= '0' && e.key <= '9') pinDigit(e.key);
+  else if (e.key === 'Backspace') pinBackspace();
+});
+
+function pinDigit(d) {
+  if (pin.length >= 4) return;
+  pin += d;
+  document.getElementById('pin-error').classList.add('hidden');
+  updatePinDots();
+  if (pin.length === 4) doLogin();
+}
+
+function pinBackspace() {
+  pin = pin.slice(0, -1);
+  document.getElementById('pin-error').classList.add('hidden');
+  updatePinDots();
+}
+
+function updatePinDots() {
+  const dots = document.querySelectorAll('#pin-dots .pin-dot');
+  dots.forEach((d, i) => {
+    d.className = 'pin-dot' + (i < pin.length ? ' filled' : '');
+  });
+}
+
+async function doLogin() {
+  const data = await api('/auth/guard/login', {
+    method: 'POST',
+    body: JSON.stringify({ guard_id: selectedGuardId, pin })
+  });
+  if (data && data.token) {
+    token = data.token;
+    user = data.user;
+    localStorage.setItem('gt_token', token);
+    localStorage.setItem('gt_user', JSON.stringify(user));
+    showApp();
+  } else {
+    document.querySelectorAll('#pin-dots .pin-dot').forEach(d => d.className = 'pin-dot error');
+    const el = document.getElementById('pin-error');
+    el.textContent = 'PIN incorrecto';
+    el.classList.remove('hidden');
+    document.getElementById('pin-dots').classList.add('shake');
+    setTimeout(() => { pin = ''; updatePinDots(); document.getElementById('pin-dots').classList.remove('shake'); }, 1500);
+  }
+}
+
+function logout() {
+  stopGPS();
+  clearInterval(timerInterval);
+  token = null; user = null; activeRound = null;
+  localStorage.removeItem('gt_token');
+  localStorage.removeItem('gt_user');
+  initLogin();
+}
+
+// =============================================
+// APP
+// =============================================
+async function showApp() {
+  document.getElementById('screen-login').classList.add('hidden');
+  document.getElementById('screen-app').classList.remove('hidden');
+  document.getElementById('app-name').textContent = user.name;
+  document.getElementById('app-turno').textContent = user.turno;
+  const av = document.getElementById('app-avatar');
+  av.textContent = user.avatar;
+  av.style.background = (user.color || '#1a7fb5') + '14';
+  av.style.color = user.color || '#1a7fb5';
+  updateOnlineBadge();
+  
+  // Load schedules and assignments
+  const schData = await api('/schedules');
+  if (schData) schedules = schData;
+  const assData = await api('/assignments/my');
+  if (assData) myAssignments = assData;
+  
+  // Check active round
+  const active = await api('/rounds/active');
+  if (active) {
+    activeRound = active;
+    elapsed = Math.floor((Date.now() - new Date(active.started_at).getTime()) / 1000);
+    startTimer();
+    startGPS();
+  }
+  
+  navigate('round');
+  syncOffline();
+}
+
+function navigate(view) {
+  currentView = view;
+  document.querySelectorAll('.nav-btn').forEach(b => {
+    const isActive = b.dataset.nav === view;
+    b.classList.toggle('active', isActive);
+    b.querySelector('.label').style.color = isActive ? 'var(--brand)' : 'var(--muted)';
+    b.querySelector('.label').style.fontWeight = isActive ? '700' : '400';
+  });
+  renderView();
+}
+
+function renderView() {
+  const c = document.getElementById('app-content');
+  if (currentView === 'round') renderRound(c);
+  else if (currentView === 'incidents') renderIncidents(c);
+  else if (currentView === 'history') renderHistory(c);
+  else if (currentView === 'shift') renderShift(c);
+}
+
+// =============================================
+// ROUND VIEW
+// =============================================
+function renderRound(c) {
+  if (!activeRound) {
+    let html = '<h2 style="font-size:17px;font-weight:700;margin-bottom:4px">Mis Rondas de Hoy</h2>';
+    const todayStr = new Date().toLocaleDateString('es-VE',{weekday:'long',day:'numeric',month:'long'});
+    html += `<p style="font-size:13px;color:var(--muted);margin-bottom:16px">${todayStr}</p>`;
+
+    if (myAssignments.length === 0) {
+      html += `<div class="card" style="text-align:center;padding:32px 16px">
+        <div style="font-size:32px;margin-bottom:10px">📋</div>
+        <p style="font-weight:600;font-size:15px;margin-bottom:4px">No tienes rondas asignadas para hoy</p>
+        <p style="font-size:12px;color:var(--muted)">Contacta al supervisor para recibir asignaciones</p>
+      </div>`;
+    } else {
+      myAssignments.forEach(a => {
+        const stC = {pending:'var(--brand)',completed:'var(--success)',missed:'var(--danger)'};
+        const stL = {pending:'Pendiente',completed:'Completada',missed:'No realizada'};
+        const isDone = a.status !== 'pending';
+        html += `<button class="guard-btn" ${isDone?'disabled style="opacity:.6;cursor:default;margin-bottom:8px"':'style="margin-bottom:8px" onclick="startRound(\''+a.schedule_id+'\')"'}>
+          <div style="flex:1"><div style="font-weight:600;font-size:14px;color:var(--text)">${a.schedule_name}</div>
+          <div style="font-size:12px;color:var(--muted)">${a.start_time||''} - ${a.end_time||''} · ${a.checkpoint_count||'?'} puntos · Máx ${a.max_minutes}min</div>
+          <div style="margin-top:4px"><span class="badge" style="background:${stC[a.status]}12;color:${stC[a.status]}">${stL[a.status]}</span></div></div>
+          <div style="width:38px;height:38px;border-radius:10px;background:${isDone?'var(--success)12':'#1a7fb512'};display:flex;align-items:center;justify-content:center;font-size:16px">${isDone?'✓':'▶'}</div>
+        </button>`;
+      });
+    }
+    c.innerHTML = html;
+    return;
+  }
+
+  const r = activeRound;
+  const sched = schedules.find(s => s.id === r.schedule_id);
+  const maxMin = sched?.max_minutes || r.max_minutes || 60;
+  const scannedIds = (r.scans || []).map(s => s.checkpoint_id);
+  const cps = r.checkpoints || r.all_checkpoints || [];
+  const scanned = scannedIds.length;
+  const total = cps.length;
+  const pct = total > 0 ? Math.round((scanned / total) * 100) : 0;
+  const fmtTime = (s) => String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0');
+  const overTime = elapsed > maxMin * 60;
+
+  let html = `<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px">
+    <div><h2 style="font-size:17px;font-weight:700">${sched?.name || r.schedule_name || 'Ronda'}</h2>
+    <p style="font-size:12px;color:var(--muted)">Inicio: ${new Date(r.started_at).toLocaleTimeString('es-VE',{hour:'2-digit',minute:'2-digit'})}</p></div>
+    <div style="text-align:right"><div class="timer" style="color:${overTime?'var(--danger)':'var(--brand)'}">${fmtTime(elapsed)}</div>
+    <div style="font-size:10px;color:var(--muted)">Máx ${maxMin}min</div></div></div>`;
+
+  html += `<div class="card" style="margin-bottom:14px;padding:14px">
+    <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+      <span style="font-size:12px;color:var(--muted);font-weight:500">Progreso</span>
+      <span style="font-size:12px;font-family:monospace;color:var(--brand);font-weight:600">${scanned}/${total}</span></div>
+    <div class="progress-bar"><div class="progress-fill" style="width:${pct}%;background:var(--brand)"></div></div></div>`;
+
+  html += `<button class="btn btn-brand" onclick="openScanner()" style="margin-bottom:14px;font-size:15px;padding:16px">📷 Escanear QR</button>`;
+
+  cps.forEach((cp, i) => {
+    const done = scannedIds.includes(cp.id);
+    const scan = (r.scans||[]).find(s => s.checkpoint_id === cp.id);
+    html += `<div class="cp-item ${done?'scanned':''}">
+      <div class="cp-icon" style="background:${done?'#2d8a5612':'var(--bg)'}">${done?'<span style="color:var(--success);font-weight:700">✓</span>':(cp.icon||'📍')}</div>
+      <div style="flex:1"><div style="font-size:13px;font-weight:${done?600:400};color:${done?'var(--success)':'var(--muted)'}">${cp.name}</div>
+      <div style="font-size:11px;color:var(--muted)">${done?'Escaneado '+new Date(scan.scanned_at).toLocaleTimeString('es-VE',{hour:'2-digit',minute:'2-digit'}):'Punto '+(i+1)+' · '+cp.zone}</div></div></div>`;
+  });
+
+  html += `<div style="display:flex;gap:8px;margin-top:14px">
+    <button class="btn btn-accent" onclick="openIncidentForm()" style="flex:1;font-size:12px;padding:11px">📋 Novedad</button>
+    <button class="btn ${scanned>=total?'btn-success':'btn-ghost'}" onclick="endRound()" style="flex:1;font-size:12px;padding:11px;${scanned<total?'color:var(--danger);border-color:var(--danger)':''}">${scanned>=total?'✓ Finalizar':'Terminar Incompleta'}</button></div>`;
+
+  c.innerHTML = html;
+}
+
+async function startRound(scheduleId) {
+  const data = await api('/rounds/start', { method: 'POST', body: JSON.stringify({ schedule_id: scheduleId }) });
+  if (data && data.round) {
+    activeRound = { ...data.round, checkpoints: data.checkpoints, scans: [] };
+    elapsed = 0;
+    gpsTrail = [];
+    startTimer();
+    startGPS();
+    renderView();
+  } else if (data && data.error) {
+    alert(data.error);
+  }
+}
+
+async function endRound() {
+  if (!activeRound) return;
+  const scanned = (activeRound.scans||[]).length;
+  const total = (activeRound.checkpoints||[]).length;
+  if (scanned < total && !confirm(`Solo escaneaste ${scanned}/${total} puntos. ¿Terminar incompleta?`)) return;
+
+  // Send remaining GPS points
+  if (gpsTrail.length > 0 && isOnline()) {
+    await api(`/rounds/${activeRound.id}/gps`, { method: 'POST', body: JSON.stringify({ points: gpsTrail }) });
+  }
+
+  const data = await api(`/rounds/${activeRound.id}/end`, { method: 'POST', body: JSON.stringify({}) });
+  stopGPS();
+  clearInterval(timerInterval);
+  activeRound = null;
+  gpsTrail = [];
+  elapsed = 0;
+  renderView();
+}
+
+function startTimer() {
+  clearInterval(timerInterval);
+  timerInterval = setInterval(() => { elapsed++; if (currentView === 'round') renderView(); }, 1000);
+}
+
+// =============================================
+// GPS TRACKING
+// =============================================
+function startGPS() {
+  if (!navigator.geolocation) return;
+  stopGPS();
+  gpsWatchId = navigator.geolocation.watchPosition(
+    (pos) => {
+      const pt = { latitude: pos.coords.latitude, longitude: pos.coords.longitude, accuracy: pos.coords.accuracy, recorded_at: new Date().toISOString() };
+      gpsTrail.push(pt);
+      // Send batch every 10 points and clear sent ones
+      if (gpsTrail.length >= 10 && activeRound && isOnline()) {
+        const batch = gpsTrail.splice(0, gpsTrail.length);
+        api(`/rounds/${activeRound.id}/gps`, { method: 'POST', body: JSON.stringify({ points: batch }) });
+      }
+    },
+    (err) => console.warn('GPS error:', err),
+    { enableHighAccuracy: true, maximumAge: 10000, timeout: 15000 }
+  );
+}
+
+function stopGPS() {
+  if (gpsWatchId) navigator.geolocation.clearWatch(gpsWatchId);
+  gpsWatchId = null;
+}
+
+// =============================================
+// QR SCANNER
+// =============================================
+function openScanner() {
+  document.getElementById('qr-overlay').classList.remove('hidden');
+  document.getElementById('qr-status').innerHTML = 'Iniciando cámara...';
+  document.getElementById('qr-retry-btn').classList.add('hidden');
+  qrScanner = new Html5Qrcode("qr-reader");
+  qrScanner.start(
+    { facingMode: "environment" },
+    { fps: 10, qrbox: { width: 220, height: 220 } },
+    onQRSuccess,
+    () => {}
+  ).then(() => {
+    document.getElementById('qr-status').innerHTML = 'Apunta al código QR del checkpoint';
+  }).catch(err => {
+    const msg = String(err).includes('NotAllowed') || String(err).includes('Permission')
+      ? 'Permiso de cámara denegado.<br><span style="font-size:11px">Ve a Ajustes del navegador > Permisos del sitio > Cámara y permite el acceso.</span>'
+      : 'Error con la cámara: ' + err;
+    document.getElementById('qr-status').innerHTML = msg;
+    document.getElementById('qr-retry-btn').classList.remove('hidden');
+  });
+}
+
+async function onQRSuccess(decoded) {
+  try {
+    const data = JSON.parse(decoded);
+    if (data.t !== 'gt') return;
+    closeScanner();
+    // Vibrate
+    if (navigator.vibrate) navigator.vibrate(200);
+    // Send scan
+    const pos = await getCurrentPosition();
+    const res = await api(`/rounds/${activeRound.id}/scan`, {
+      method: 'POST',
+      body: JSON.stringify({ checkpoint_code: data.c, latitude: pos?.latitude, longitude: pos?.longitude })
+    });
+    if (res && res.scan) {
+      activeRound.scans = [...(activeRound.scans||[]), { checkpoint_id: res.scan.checkpoint_id, scanned_at: res.scan.scanned_at }];
+      renderView();
+    } else if (res && res.error) {
+      alert(res.error);
+    }
+  } catch (e) {
+    // Not a valid GuardTour QR, ignore
+  }
+}
+
+function closeScanner() {
+  document.getElementById('qr-overlay').classList.add('hidden');
+  if (qrScanner) {
+    try { qrScanner.stop().catch(() => {}); } catch(e) {}
+    qrScanner = null;
+  }
+}
+
+function getCurrentPosition() {
+  return new Promise(resolve => {
+    if (!navigator.geolocation) return resolve(null);
+    navigator.geolocation.getCurrentPosition(
+      pos => resolve({ latitude: pos.coords.latitude, longitude: pos.coords.longitude }),
+      () => resolve(null),
+      { enableHighAccuracy: true, timeout: 5000 }
+    );
+  });
+}
+
+// =============================================
+// INCIDENTS
+// =============================================
+function renderIncidents(c) {
+  let html = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">';
+  html += '<h2 style="font-size:17px;font-weight:700">Mis Novedades</h2>';
+  html += '<button class="btn btn-brand" onclick="openIncidentForm()" style="width:auto;padding:7px 14px;font-size:12px">+ Nueva</button></div>';
+  html += '<div id="incidents-list"><p style="text-align:center;color:var(--muted);padding:20px">Cargando...</p></div>';
+  c.innerHTML = html;
+  loadIncidents();
+}
+
+async function loadIncidents() {
+  const data = await api('/incidents?limit=20');
+  const el = document.getElementById('incidents-list');
+  if (!data || data.length === 0) { el.innerHTML = '<p style="text-align:center;color:var(--muted);padding:40px">Sin novedades reportadas</p>'; return; }
+  const urgColors = {low:'#3472b8',medium:'#e67e22',high:'#d97706',critical:'#d94040'};
+  const urgLabels = {low:'Baja',medium:'Media',high:'Alta',critical:'Crítica'};
+  let html = '';
+  data.forEach(inc => {
+    html += `<div class="card" style="margin-bottom:8px;border-left:3px solid ${urgColors[inc.urgency]}">
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+        <span style="font-weight:600;font-size:13px">${inc.title}</span>
+        <span class="badge" style="background:${urgColors[inc.urgency]}15;color:${urgColors[inc.urgency]}">${urgLabels[inc.urgency]}</span></div>
+      <p style="font-size:12px;color:var(--muted);line-height:1.5;margin-bottom:4px">${inc.description||''}</p>
+      <div style="font-size:11px;color:var(--subtle)">${inc.checkpoint_name||''} · ${new Date(inc.created_at).toLocaleString('es-VE')} ${inc.photo_url?'· 📷':''}</div>
+    </div>`;
+  });
+  el.innerHTML = html;
+}
+
+async function openIncidentForm() {
+  document.getElementById('incident-overlay').classList.remove('hidden');
+  // Populate checkpoints - load from API if needed
+  if (!activeRound && checkpointsList.length === 0) {
+    const cpData = await api('/checkpoints');
+    if (cpData) checkpointsList = cpData;
+  }
+  const sel = document.getElementById('inc-checkpoint');
+  const cps = activeRound?.checkpoints || checkpointsList;
+  if (!cps || cps.length === 0) {
+    sel.innerHTML = '<option value="">Sin checkpoints disponibles</option>';
+  }
+  sel.innerHTML = cps.map(cp => `<option value="${cp.id}">${cp.icon||'📍'} ${cp.name}</option>`).join('');
+  // Urgency buttons
+  const urgencies = [{k:'low',l:'Baja',c:'#3472b8'},{k:'medium',l:'Media',c:'#e67e22'},{k:'high',l:'Alta',c:'#d97706'},{k:'critical',l:'Crítica',c:'#d94040'}];
+  incUrgency = 'medium';
+  document.getElementById('inc-urgency-btns').innerHTML = urgencies.map(u =>
+    `<button onclick="setUrgency('${u.k}')" id="urg-${u.k}" style="flex:1;padding:7px 4px;border-radius:8px;background:${u.k==='medium'?u.c+'20':'transparent'};border:1px solid ${u.k==='medium'?u.c+'50':'var(--border)'};color:${u.k==='medium'?u.c:'var(--muted)'};font-size:11px;font-weight:600;cursor:pointer;font-family:inherit">${u.l}</button>`
+  ).join('');
+  document.getElementById('inc-title').value = '';
+  document.getElementById('inc-desc').value = '';
+  document.getElementById('inc-photo').value = '';
+}
+
+function setUrgency(k) {
+  incUrgency = k;
+  const urgencies = {low:'#3472b8',medium:'#e67e22',high:'#d97706',critical:'#d94040'};
+  Object.keys(urgencies).forEach(u => {
+    const btn = document.getElementById('urg-'+u);
+    const active = u === k;
+    btn.style.background = active ? urgencies[u]+'20' : 'transparent';
+    btn.style.borderColor = active ? urgencies[u]+'50' : 'var(--border)';
+    btn.style.color = active ? urgencies[u] : 'var(--muted)';
+  });
+}
+
+function closeIncidentForm() { document.getElementById('incident-overlay').classList.add('hidden'); }
+
+let isSendingIncident = false;
+async function submitIncident() {
+  if (isSendingIncident) return;
+  const title = document.getElementById('inc-title').value.trim();
+  if (!title) return alert('Escribe un título');
+  isSendingIncident = true;
+  const sendBtn = document.querySelector('#incident-overlay .btn-brand');
+  if (sendBtn) { sendBtn.disabled = true; sendBtn.textContent = 'Enviando...'; }
+  const formData = new FormData();
+  formData.append('checkpoint_id', document.getElementById('inc-checkpoint').value);
+  formData.append('title', title);
+  formData.append('description', document.getElementById('inc-desc').value);
+  formData.append('urgency', incUrgency);
+  if (activeRound) formData.append('round_id', activeRound.id);
+  const pos = await getCurrentPosition();
+  if (pos) { formData.append('latitude', pos.latitude); formData.append('longitude', pos.longitude); }
+  const photo = document.getElementById('inc-photo').files[0];
+  if (photo) formData.append('photo', photo);
+
+  try {
+    const res = await fetch(API + '/incidents', {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + token },
+      body: formData
+    });
+    const data = await res.json();
+    if (data.id) { isSendingIncident = false; closeIncidentForm(); if (currentView === 'incidents') loadIncidents(); }
+    else { isSendingIncident = false; if (sendBtn) { sendBtn.disabled = false; sendBtn.textContent = 'Enviar'; } alert(data.error || 'Error al enviar'); }
+  } catch (e) {
+    // Save offline
+    offlineQueue.push({ type: 'incident', data: { checkpoint_id: document.getElementById('inc-checkpoint').value, title, description: document.getElementById('inc-desc').value, urgency: incUrgency } });
+    localStorage.setItem('gt_offline', JSON.stringify(offlineQueue));
+    isSendingIncident = false;
+    closeIncidentForm();
+    alert('Sin conexión. La novedad se enviará cuando vuelva el internet.');
+  }
+}
+
+// =============================================
+// HISTORY
+// =============================================
+async function renderHistory(c) {
+  c.innerHTML = '<h2 style="font-size:17px;font-weight:700;margin-bottom:14px">Mi Historial</h2><p style="text-align:center;color:var(--muted);padding:20px">Cargando...</p>';
+  const data = await api('/rounds/my-history?limit=20');
+  if (!data || data.length === 0) { c.innerHTML += '<p style="text-align:center;color:var(--muted);padding:20px">Sin rondas registradas</p>'; return; }
+  const stColors = {completed:'var(--success)',incomplete:'var(--accent)',missed:'var(--danger)',in_progress:'var(--accent)'};
+  const stLabels = {completed:'Completada',incomplete:'Incompleta',missed:'No Realizada',in_progress:'En Curso'};
+  let html = '<h2 style="font-size:17px;font-weight:700;margin-bottom:14px">Mi Historial</h2>';
+  data.forEach(r => {
+    html += `<div class="card" style="margin-bottom:6px;padding:12px 14px">
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+        <span style="font-weight:600;font-size:13px">${r.schedule_name}</span>
+        <span class="badge" style="background:${stColors[r.status]}12;color:${stColors[r.status]}">${stLabels[r.status]}</span></div>
+      <div style="display:flex;gap:12px;font-size:12px;color:var(--muted)">
+        <span>${new Date(r.started_at).toLocaleDateString('es-VE',{weekday:'short',day:'numeric',month:'short'})}</span>
+        <span>${new Date(r.started_at).toLocaleTimeString('es-VE',{hour:'2-digit',minute:'2-digit'})}</span>
+        <span>${r.scanned_checkpoints}/${r.total_checkpoints} pts</span>
+        <span>${r.duration_minutes?r.duration_minutes+'m':'—'}</span></div></div>`;
+  });
+  c.innerHTML = html;
+}
+
+// =============================================
+// SHIFT
+// =============================================
+function renderShift(c) {
+  let html = '<h2 style="font-size:17px;font-weight:700;margin-bottom:4px">Entrega de Turno</h2>';
+  html += '<p style="font-size:13px;color:var(--muted);margin-bottom:16px">Registra novedades al entregar</p>';
+  html += `<div class="card" style="margin-bottom:16px"><label style="font-size:12px;color:var(--muted);display:block;margin-bottom:5px">Guardia entrante</label>
+    <select id="shift-guard" style="margin-bottom:12px">${guards.filter(g=>g.id!==user.id).map(g=>`<option value="${g.id}">${g.name}</option>`).join('')}</select>
+    <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:5px">Novedades del turno</label>
+    <textarea id="shift-notes" rows="4" placeholder="Describe las novedades..." style="margin-bottom:12px;resize:vertical"></textarea>
+    <button class="btn btn-accent" onclick="submitShift()">🔄 Entregar Turno</button></div>`;
+  c.innerHTML = html;
+}
+
+async function submitShift() {
+  if (activeRound) {
+    alert('Debes finalizar tu ronda antes de entregar el turno.');
+    return;
+  }
+  const guardSelect = document.getElementById('shift-guard');
+  const incomingName = guardSelect.options[guardSelect.selectedIndex].text;
+  const data = await api('/shifts', {
+    method: 'POST',
+    body: JSON.stringify({
+      incoming_guard_id: guardSelect.value,
+      notes: document.getElementById('shift-notes').value
+    })
+  });
+  if (data && data.id) {
+    document.getElementById('shift-incoming-name').textContent = incomingName;
+    document.getElementById('shift-overlay').classList.remove('hidden');
+    setTimeout(() => {
+      document.getElementById('shift-overlay').classList.add('hidden');
+      logout();
+    }, 3000);
+  } else if (data && data.error) {
+    alert(data.error);
+  }
+}
+
+// =============================================
+// PANIC
+// =============================================
+async function sendPanic() {
+  if (navigator.vibrate) navigator.vibrate([200,100,200,100,200]);
+  const pos = await getCurrentPosition();
+  if (isOnline()) {
+    const res = await api('/alerts/panic', { method: 'POST', body: JSON.stringify({ latitude: pos?.latitude, longitude: pos?.longitude, message: 'Alerta de pánico activada' }) });
+    if (res && res.id) {
+      document.getElementById('sos-msg').textContent = 'Tu ubicación fue enviada al supervisor.';
+      document.getElementById('sos-overlay').classList.remove('hidden');
+    } else {
+      alert('Error al enviar la alerta. Intenta de nuevo.');
+    }
+  } else {
+    offlineQueue.push({ type: 'panic', data: { latitude: pos?.latitude, longitude: pos?.longitude, message: 'Alerta de pánico (offline)', created_at: new Date().toISOString() } });
+    localStorage.setItem('gt_offline', JSON.stringify(offlineQueue));
+    document.getElementById('sos-msg').textContent = 'Sin conexión. La alerta se enviará cuando vuelva el internet.';
+    document.getElementById('sos-overlay').classList.remove('hidden');
+  }
+}
+function closePanic() { document.getElementById('sos-overlay').classList.add('hidden'); }
+
+// =============================================
+// INIT
+// =============================================
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').catch(() => {});
+}
+
+if (token && user) { showApp(); }
+else { initLogin(); }
+</script>
+</body>
+</html>

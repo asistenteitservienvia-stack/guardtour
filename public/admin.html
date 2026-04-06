@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GuardTour - Admin</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;background:#f5f6f8;color:#1a1d26;min-height:100vh;display:flex}
+:root{--brand:#1a7fb5;--accent:#e67e22;--danger:#d94040;--success:#2d8a56;--bg:#f5f6f8;--card:#fff;--border:#e5e7ec;--text:#1a1d26;--muted:#8b91a3}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 18px;border-radius:10px;border:none;font-weight:600;font-size:13px;cursor:pointer;font-family:inherit;transition:all .15s}
+.btn-brand{background:var(--brand);color:#fff}.btn-accent{background:var(--accent);color:#fff}.btn-danger{background:var(--danger);color:#fff}.btn-success{background:var(--success);color:#fff}
+.btn-ghost{background:transparent;border:1px solid var(--border);color:var(--muted)}
+.btn-sm{padding:6px 12px;font-size:12px;border-radius:8px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px}
+.badge{display:inline-flex;padding:3px 10px;border-radius:6px;font-size:11px;font-weight:600}
+input,select,textarea{padding:10px 12px;border-radius:9px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:13px;font-family:inherit;outline:none;width:100%}
+input:focus,select:focus{border-color:var(--brand)}
+.sidebar{width:200px;background:#fff;border-right:1px solid var(--border);display:flex;flex-direction:column;padding:14px 8px;flex-shrink:0}
+.nav-item{display:flex;align-items:center;gap:9px;padding:9px 12px;border-radius:9px;border:none;background:transparent;color:var(--muted);font-size:13px;cursor:pointer;font-family:inherit;text-align:left;width:100%;transition:all .12s}
+.nav-item.active{background:#1a7fb512;color:var(--brand);font-weight:600}
+.nav-item:hover{background:#f5f6f8}
+main{flex:1;overflow:auto}
+.header{padding:12px 22px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:#f5f6f8ee;backdrop-filter:blur(8px);z-index:10}
+.content{padding:18px 22px;max-width:1060px}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px;margin-bottom:22px}
+.stat-card{background:#fff;border:1px solid var(--border);border-radius:12px;padding:16px}
+.stat-value{font-size:26px;font-weight:700;font-family:monospace}
+.table{background:#fff;border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.table-header{display:grid;padding:10px 16px;border-bottom:1px solid var(--border);font-size:10px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600}
+.table-row{display:grid;padding:11px 16px;border-bottom:1px solid #f0f1f4;align-items:center;cursor:pointer;transition:background .1s}
+.table-row:hover{background:#f5f6f8}
+.avatar{width:28px;height:28px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:10px;flex-shrink:0}
+.modal-overlay{position:fixed;inset:0;background:#00000025;z-index:50;display:flex;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(3px)}
+.modal{background:#fff;border:1px solid var(--border);border-radius:18px;padding:24px;max-width:480px;width:100%;max-height:85vh;overflow-y:auto;box-shadow:0 12px 40px rgba(0,0,0,.12)}
+.field{margin-bottom:12px}
+.field label{font-size:12px;color:var(--muted);display:block;margin-bottom:5px;font-weight:500}
+#login-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div style="width:100%;max-width:360px;text-align:center">
+    <div style="width:56px;height:56px;border-radius:16px;background:var(--brand);display:inline-flex;align-items:center;justify-content:center;margin-bottom:14px;box-shadow:0 4px 16px #1a7fb530">
+      <svg width="26" height="26" viewBox="0 0 24 24"><path d="M12 2L3 7v5c0 5.25 3.83 10.16 9 11.25C17.17 22.16 21 17.25 21 12V7L12 2z" fill="none" stroke="#fff" stroke-width="2"/></svg>
+    </div>
+    <h1 style="font-size:22px;font-weight:800;margin-bottom:4px">GuardTour Admin</h1>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:24px">Panel de Control</p>
+    <div style="background:#fff;border:1px solid var(--border);border-radius:16px;padding:24px;text-align:left">
+      <div class="field"><label>Usuario</label><input id="login-user" placeholder="admin"></div>
+      <div class="field"><label>Contraseña</label><input id="login-pass" type="password" placeholder="••••"></div>
+      <p id="login-error" style="color:var(--danger);font-size:12px;margin-bottom:8px;display:none"></p>
+      <button class="btn btn-brand" style="width:100%" onclick="doLogin()">Ingresar</button>
+    </div>
+    <a href="/" style="display:block;margin-top:16px;font-size:12px;color:var(--muted);text-decoration:none">← App del Guardia</a>
+  </div>
+</div>
+
+<!-- ADMIN PANEL -->
+<div id="admin-panel" style="display:none;width:100%">
+  <aside class="sidebar">
+    <div style="display:flex;align-items:center;gap:9px;padding:8px 10px;margin-bottom:20px">
+      <div style="width:30px;height:30px;border-radius:9px;background:var(--brand);display:flex;align-items:center;justify-content:center">
+        <svg width="14" height="14" viewBox="0 0 24 24"><path d="M12 2L3 7v5c0 5.25 3.83 10.16 9 11.25C17.17 22.16 21 17.25 21 12V7L12 2z" fill="none" stroke="#fff" stroke-width="2.2"/></svg>
+      </div>
+      <div><div style="font-weight:700;font-size:13px">GuardTour</div><div style="font-size:10px;color:var(--muted)">Admin</div></div>
+    </div>
+    <nav id="admin-nav"></nav>
+    <div style="margin-top:auto;padding:10px 12px;border-top:1px solid #f0f1f4">
+      <div style="font-size:12px;font-weight:500" id="admin-name"></div>
+      <button onclick="adminLogout()" style="font-size:11px;color:var(--muted);background:none;border:none;cursor:pointer;font-family:inherit;margin-top:4px">Cerrar sesión</button>
+    </div>
+  </aside>
+  <main>
+    <div class="header"><h1 style="font-size:16px;font-weight:700" id="page-title"></h1>
+      <span style="font-size:12px;color:var(--muted)" id="header-date"></span></div>
+    <div class="content" id="admin-content"></div>
+  </main>
+</div>
+
+<!-- MODAL -->
+<div id="modal-overlay" class="modal-overlay" style="display:none"><div class="modal" id="modal-body"></div></div>
+
+<script>
+const API = '/api';
+let token = localStorage.getItem('gt_admin_token');
+let adminUser = JSON.parse(localStorage.getItem('gt_admin_user')||'null');
+let currentPage = 'dashboard';
+let guardsData=[], checkpointsData=[], schedulesData=[], roundsData=[], incidentsData=[];
+
+async function apiFetch(path, opts={}) {
+  const h = {'Content-Type':'application/json'};
+  if (token) h['Authorization'] = 'Bearer '+token;
+  try {
+    const r = await fetch(API+path, {...opts, headers:{...h,...opts.headers}});
+    if (r.status===401){adminLogout();return null;}
+    return await r.json();
+  } catch(e){console.error(e);return null;}
+}
+
+// LOGIN
+async function doLogin() {
+  const u=document.getElementById('login-user').value, p=document.getElementById('login-pass').value;
+  const d = await apiFetch('/auth/admin/login',{method:'POST',body:JSON.stringify({username:u,password:p})});
+  if(d&&d.token){token=d.token;adminUser=d.user;localStorage.setItem('gt_admin_token',token);localStorage.setItem('gt_admin_user',JSON.stringify(d.user));showAdmin();}
+  else{const e=document.getElementById('login-error');e.textContent=d?.error||'Error';e.style.display='block';}
+}
+document.getElementById('login-pass').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
+
+function adminLogout(){token=null;adminUser=null;localStorage.removeItem('gt_admin_token');localStorage.removeItem('gt_admin_user');location.reload();}
+
+// ADMIN
+async function showAdmin(){
+  document.getElementById('login-screen').style.display='none';
+  document.getElementById('admin-panel').style.display='flex';
+  document.getElementById('admin-name').textContent=adminUser.name;
+  document.getElementById('header-date').textContent=new Date().toLocaleDateString('es-VE',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  buildNav(); go('dashboard');
+}
+
+const pages=[{id:'dashboard',label:'Dashboard',em:'📊'},{id:'assignments',label:'Asignaciones',em:'📅'},{id:'guards',label:'Guardias',em:'👥'},{id:'schedules',label:'Horarios',em:'🕐'},{id:'checkpoints',label:'Checkpoints',em:'📍'},{id:'rounds',label:'Rondas',em:'🔄'},{id:'incidents',label:'Novedades',em:'⚠️'},{id:'alerts',label:'Alertas',em:'🚨'}];
+
+function buildNav(){
+  document.getElementById('admin-nav').innerHTML=pages.map(p=>`<button class="nav-item ${p.id==='dashboard'?'active':''}" onclick="go('${p.id}')" data-page="${p.id}"><span>${p.em}</span> ${p.label}</button>`).join('');
+}
+
+function go(page){
+  currentPage=page;
+  document.getElementById('page-title').textContent=pages.find(p=>p.id===page)?.label||'';
+  document.querySelectorAll('.nav-item').forEach(b=>{b.classList.toggle('active',b.dataset.page===page);});
+  loadPage();
+}
+
+async function loadPage(){
+  const c=document.getElementById('admin-content');
+  c.innerHTML='<p style="color:var(--muted);padding:20px">Cargando...</p>';
+  if(currentPage==='dashboard') await renderDashboard(c);
+  else if(currentPage==='guards') await renderGuards(c);
+  else if(currentPage==='schedules') await renderSchedules(c);
+  else if(currentPage==='checkpoints') await renderCheckpoints(c);
+  else if(currentPage==='rounds') await renderRounds(c);
+  else if(currentPage==='incidents') await renderIncidentsList(c);
+  else if(currentPage==='alerts') await renderAlerts(c);
+  else if(currentPage==='assignments') await renderAssignments(c);
+}
+
+// DASHBOARD
+async function renderDashboard(c){
+  const d=await apiFetch('/dashboard');
+  if(!d){c.innerHTML='<p style="color:var(--danger)">Error cargando datos</p>';return;}
+  const t=d.today;
+  let h=`<div class="stat-grid">`;
+  [{l:'Rondas Hoy',v:t.total_rounds,cl:'var(--brand)'},{l:'Cumplimiento',v:t.compliance+'%',cl:t.compliance>=80?'var(--success)':'var(--accent)'},{l:'En Curso',v:t.in_progress,cl:'var(--accent)'},{l:'No Realizadas',v:t.missed,cl:'var(--danger)'},{l:'Novedades Pend.',v:t.pending_incidents,cl:'#d97706'},{l:'Duración Prom.',v:t.avg_duration+'m',cl:'#7c5cbf'}].forEach(s=>{
+    h+=`<div class="stat-card"><div style="font-size:11px;color:var(--muted);margin-bottom:6px">${s.l}</div><div class="stat-value" style="color:${s.cl}">${s.v}</div></div>`;
+  });
+  h+='</div>';
+  // Guards status
+  h+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">';
+  h+='<div class="card"><h3 style="font-size:13px;font-weight:600;margin-bottom:12px;color:var(--muted)">Estado Guardias</h3>';
+  (d.guards||[]).forEach(g=>{
+    h+=`<div style="display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid #f0f1f4">
+      <div class="avatar" style="background:${g.color}12;color:${g.color}">${g.avatar}</div>
+      <div style="flex:1"><div style="font-size:13px;font-weight:500">${g.name}</div><div style="font-size:11px;color:var(--muted)">${g.today_completed} rondas hoy</div></div>
+      <div style="display:flex;align-items:center;gap:4px"><div style="width:6px;height:6px;border-radius:50%;background:${g.is_active?'var(--success)':'var(--muted)'}"></div><span style="font-size:11px;color:${g.is_active?'var(--success)':'var(--muted)'}">${g.is_active?'Activo':'—'}</span></div></div>`;
+  });
+  h+='</div>';
+  // Recent incidents
+  h+='<div class="card"><h3 style="font-size:13px;font-weight:600;margin-bottom:12px;color:var(--muted)">Novedades Recientes</h3>';
+  (d.recent_incidents||[]).forEach(i=>{
+    const uc={low:'#3472b8',medium:'#e67e22',high:'#d97706',critical:'#d94040'};
+    h+=`<div style="padding:7px 0;border-bottom:1px solid #f0f1f4"><div style="font-size:13px;font-weight:500">${i.title}</div><div style="font-size:11px;color:var(--muted)">${i.guard_name} · ${new Date(i.created_at).toLocaleTimeString('es-VE',{hour:'2-digit',minute:'2-digit'})}</div></div>`;
+  });
+  h+='</div></div>';
+  c.innerHTML=h;
+}
+
+// GUARDS
+async function renderGuards(c){
+  guardsData=await apiFetch('/guards')||[];
+  let h='<div style="display:flex;justify-content:space-between;margin-bottom:14px"><span></span><button class="btn btn-brand btn-sm" onclick="showGuardForm()">+ Nuevo Guardia</button></div>';
+  h+='<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px">';
+  guardsData.forEach(g=>{
+    const pct=g.total_rounds>0?Math.round(g.completed_rounds/g.total_rounds*100):0;
+    h+=`<div class="card">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
+        <div class="avatar" style="width:44px;height:44px;border-radius:12px;font-size:16px;background:${g.color}12;color:${g.color}">${g.avatar}</div>
+        <div style="flex:1"><div style="font-weight:600;font-size:15px">${g.name}</div><div style="font-size:12px;color:var(--muted)">${g.cedula||''} · ${g.turno}</div></div>
+        <span class="badge" style="background:${g.active?'var(--success)12':'var(--danger)12'};color:${g.active?'var(--success)':'var(--danger)'}">${g.active?'Activo':'Inactivo'}</span>
+      </div>
+      <div style="display:flex;gap:6px">
+        <button class="btn btn-ghost btn-sm" onclick="showEditGuard('${g.id}')">✏️ Editar</button>
+        <button class="btn btn-ghost btn-sm" onclick="showChangePIN('${g.id}','${g.name}')">🔑 PIN</button>
+        <button class="btn btn-ghost btn-sm" onclick="toggleGuard('${g.id}',${!g.active})" style="color:${g.active?'var(--danger)':'var(--success)'}">${g.active?'Desactivar':'Activar'}</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteGuard('${g.id}','${g.name.replace(/'/g,"\\'")}')">🗑️ Eliminar</button>
+      </div></div>`;
+  });
+  h+='</div>';
+  c.innerHTML=h;
+}
+
+function showGuardForm(guard=null){
+  const m=document.getElementById('modal-body');
+  m.innerHTML=`<h3 style="font-size:16px;font-weight:700;margin-bottom:16px">${guard?'Editar':'Nuevo'} Guardia</h3>
+    <div class="field"><label>Nombre</label><input id="gf-name" value="${guard?.name||''}"></div>
+    <div class="field"><label>Cédula</label><input id="gf-cedula" value="${guard?.cedula||''}" placeholder="V-00.000.000"></div>
+    <div class="field"><label>Turno</label><select id="gf-turno"><option ${guard?.turno==='Diurno 06-14'?'selected':''}>Diurno 06-14</option><option ${guard?.turno==='Vespertino 14-22'?'selected':''}>Vespertino 14-22</option><option ${guard?.turno==='Nocturno 22-06'?'selected':''}>Nocturno 22-06</option></select></div>
+    ${!guard?'<div class="field"><label>PIN (4 dígitos)</label><input id="gf-pin" maxlength="4" placeholder="1234"></div>':''}
+    <div class="field"><label>Teléfono</label><input id="gf-phone" value="${guard?.phone||''}" placeholder="04XX-XXXXXXX"></div>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button class="btn btn-ghost" onclick="closeModal()" style="flex:1">Cancelar</button>
+      <button class="btn btn-brand" onclick="saveGuard(${guard?`'${guard.id}'`:'null'})" style="flex:1">Guardar</button></div>`;
+  openModal();
+}
+
+async function showEditGuard(id){
+  const g=guardsData.find(x=>x.id===id);
+  if(g) showGuardForm(g);
+}
+
+async function saveGuard(id){
+  const data={name:document.getElementById('gf-name').value,cedula:document.getElementById('gf-cedula').value,turno:document.getElementById('gf-turno').value,phone:document.getElementById('gf-phone').value};
+  if(!id){data.pin=document.getElementById('gf-pin').value;if(!data.pin||data.pin.length!==4)return alert('PIN debe ser 4 dígitos');}
+  if(!data.name)return alert('Nombre requerido');
+  const res=id?await apiFetch('/guards/'+id,{method:'PUT',body:JSON.stringify(data)}):await apiFetch('/guards',{method:'POST',body:JSON.stringify(data)});
+  if(res&&(res.id||res.name)){closeModal();renderGuards(document.getElementById('admin-content'));}
+  else alert(res?.error||'Error');
+}
+
+function showChangePIN(id,name){
+  document.getElementById('modal-body').innerHTML=`<h3 style="font-size:16px;font-weight:700;margin-bottom:8px">Cambiar PIN</h3>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:16px">${name}</p>
+    <div class="field"><label>Nuevo PIN (4 dígitos)</label><input id="new-pin" maxlength="4" placeholder="0000" style="font-size:24px;text-align:center;letter-spacing:12px;font-weight:700"></div>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button class="btn btn-ghost" onclick="closeModal()" style="flex:1">Cancelar</button>
+      <button class="btn btn-brand" onclick="changePIN('${id}')" style="flex:1">Cambiar</button></div>`;
+  openModal();
+}
+
+async function changePIN(id){
+  const pin=document.getElementById('new-pin').value;
+  if(!pin||pin.length!==4)return alert('PIN debe ser 4 dígitos');
+  const r=await apiFetch('/guards/'+id+'/pin',{method:'PUT',body:JSON.stringify({pin})});
+  if(r&&r.message){closeModal();alert('PIN actualizado');}else alert(r?.error||'Error');
+}
+
+async function deleteGuard(id,name){
+  if(!confirm('¿Eliminar a '+name+'? Esta acción no se puede deshacer.'))return;
+  const r=await apiFetch('/guards/'+id,{method:'DELETE'});
+  if(r&&r.message){renderGuards(document.getElementById('admin-content'));}
+  else alert(r?.error||'Error al eliminar');
+}
+
+async function toggleGuard(id,active){
+  await apiFetch('/guards/'+id,{method:'PUT',body:JSON.stringify({active})});
+  renderGuards(document.getElementById('admin-content'));
+}
+
+// SCHEDULES
+async function renderSchedules(c){
+  schedulesData=await apiFetch('/schedules')||[];
+  checkpointsData=(await apiFetch('/checkpoints'))||[];
+  let h='<div style="display:flex;justify-content:space-between;margin-bottom:14px"><span></span><button class="btn btn-brand btn-sm" onclick="showScheduleForm()">+ Nueva Programación</button></div>';
+  schedulesData.forEach(s=>{
+    h+=`<div class="card" style="margin-bottom:10px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <div><div style="font-weight:600;font-size:15px">${s.name}</div><div style="font-size:12px;color:var(--muted)">${s.start_time&&s.end_time?s.start_time+'-'+s.end_time+' · ':''}${s.frequency||''} · Máx ${s.max_minutes} min · ${s.checkpoints?.length||0} puntos</div></div>
+        <div style="display:flex;gap:6px"><button class="btn btn-ghost btn-sm" onclick="showScheduleForm(${JSON.stringify(s).replace(/"/g,'&quot;')})">✏️ Editar</button></div>
+      </div>
+      <div style="display:flex;gap:4px;flex-wrap:wrap">${(s.checkpoints||[]).map(cp=>`<span class="badge" style="background:var(--bg);color:var(--muted)">${cp.icon||'📍'} ${cp.name}</span>`).join('')}</div>
+    </div>`;
+  });
+  c.innerHTML=h;
+}
+
+function showScheduleForm(sched=null){
+  const cps=checkpointsData;
+  const selectedIds=(sched?.checkpoints||[]).map(c=>c.id);
+  document.getElementById('modal-body').innerHTML=`<h3 style="font-size:16px;font-weight:700;margin-bottom:16px">${sched?'Editar':'Nueva'} Programación</h3>
+    <div class="field"><label>Nombre</label><input id="sf-name" value="${sched?.name||''}" placeholder="Ronda Nocturna"></div>
+    <div class="field"><label>Frecuencia</label><input id="sf-freq" value="${sched?.frequency||''}" placeholder="Lunes a Viernes"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <div class="field"><label>Hora inicio</label><input id="sf-start" type="time" value="${sched?.start_time||''}"></div>
+      <div class="field"><label>Hora fin</label><input id="sf-end" type="time" value="${sched?.end_time||''}"></div>
+    </div>
+    <div class="field"><label>Tiempo máximo (minutos)</label><input id="sf-max" type="number" value="${sched?.max_minutes||60}"></div>
+    <div class="field"><label>Checkpoints (selecciona los que incluye)</label>
+      <div id="sf-cps" style="display:flex;flex-direction:column;gap:6px;margin-top:6px">${cps.map(cp=>`<label style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--bg);border-radius:8px;cursor:pointer;font-size:13px">
+        <input type="checkbox" value="${cp.id}" ${selectedIds.includes(cp.id)?'checked':''} style="width:auto"> ${cp.icon} ${cp.name} <span style="color:var(--muted);font-size:11px;margin-left:auto">${cp.zone}</span></label>`).join('')}</div></div>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button class="btn btn-ghost" onclick="closeModal()" style="flex:1">Cancelar</button>
+      <button class="btn btn-brand" onclick="saveSchedule(${sched?`'${sched.id}'`:'null'})" style="flex:1">Guardar</button></div>`;
+  openModal();
+}
+
+async function saveSchedule(id){
+  const data={name:document.getElementById('sf-name').value,frequency:document.getElementById('sf-freq').value,max_minutes:parseInt(document.getElementById('sf-max').value),
+    start_time:document.getElementById('sf-start').value||null,end_time:document.getElementById('sf-end').value||null,
+    checkpoint_ids:Array.from(document.querySelectorAll('#sf-cps input:checked')).map(i=>i.value)};
+  if(!data.name)return alert('Nombre requerido');
+  const r=id?await apiFetch('/schedules/'+id,{method:'PUT',body:JSON.stringify(data)}):await apiFetch('/schedules',{method:'POST',body:JSON.stringify(data)});
+  if(r){closeModal();renderSchedules(document.getElementById('admin-content'));}
+}
+
+// CHECKPOINTS
+async function renderCheckpoints(c){
+  checkpointsData=(await apiFetch('/checkpoints'))||[];
+  let h='<div style="display:flex;justify-content:space-between;margin-bottom:14px"><button class="btn btn-accent btn-sm" onclick="printAllQR()">🖨️ Imprimir todos los QR</button><button class="btn btn-brand btn-sm" onclick="showCheckpointForm()">+ Nuevo Checkpoint</button></div>';
+  h+='<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px">';
+  const zc={Perímetro:'var(--accent)',Interior:'var(--brand)',Exterior:'var(--success)'};
+  checkpointsData.forEach(cp=>{
+    h+=`<div class="card" style="padding:14px;display:flex;gap:12px">
+      <div style="width:42px;height:42px;border-radius:10px;background:${zc[cp.zone]}12;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0">${cp.icon}</div>
+      <div style="flex:1"><div style="font-weight:600;font-size:14px">${cp.name}</div><div style="font-size:11px;color:var(--muted);font-family:monospace">${cp.code} · #${cp.sort_order}</div>
+      <span class="badge" style="background:${zc[cp.zone]}12;color:${zc[cp.zone]};margin-top:4px">${cp.zone}</span>
+      <div style="margin-top:6px;display:flex;gap:4px">
+        <button class="btn btn-ghost btn-sm" onclick="showQR(${JSON.stringify(cp).replace(/"/g,'&quot;')})">📱 Ver QR</button>
+      </div></div>
+      <button class="btn btn-ghost btn-sm" style="align-self:start" onclick="showCheckpointForm(${JSON.stringify(cp).replace(/"/g,'&quot;')})">✏️</button></div>`;
+  });
+  h+='</div>';
+  c.innerHTML=h;
+}
+
+function getQRData(cp){
+  return JSON.stringify({t:"gt",c:cp.code,id:cp.id});
+}
+
+function getQRUrl(cp,size=250){
+  return 'https://api.qrserver.com/v1/create-qr-code/?size='+size+'x'+size+'&data='+encodeURIComponent(getQRData(cp));
+}
+
+function showQR(cp){
+  const url=getQRUrl(cp,300);
+  document.getElementById('modal-body').innerHTML=`
+    <h3 style="font-size:16px;font-weight:700;margin-bottom:4px">${cp.icon} ${cp.name}</h3>
+    <p style="font-size:12px;color:var(--muted);margin-bottom:16px;font-family:monospace">${cp.code} · ${cp.zone}</p>
+    <div style="text-align:center;margin-bottom:16px">
+      <img src="${url}" alt="QR ${cp.code}" style="width:280px;height:280px;border-radius:8px;border:1px solid var(--border)" crossorigin="anonymous">
+    </div>
+    <p style="font-size:11px;color:var(--muted);text-align:center;margin-bottom:14px;font-family:monospace;word-break:break-all">${getQRData(cp)}</p>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-ghost" onclick="closeModal()" style="flex:1">Cerrar</button>
+      <button class="btn btn-brand" onclick="downloadQR('${cp.code}','${cp.name.replace(/'/g,"\\'")}','${url}')" style="flex:1">⬇️ Descargar QR</button>
+    </div>`;
+  openModal();
+}
+
+function downloadQR(code,name,url){
+  const a=document.createElement('a');
+  a.href=url;
+  a.download='QR_'+code+'_'+name.replace(/\s+/g,'_')+'.png';
+  a.target='_blank';
+  document.body.appendChild(a);a.click();document.body.removeChild(a);
+}
+
+function printAllQR(){
+  const w=window.open('','_blank');
+  const zc={Perímetro:'#e67e22',Interior:'#1a7fb5',Exterior:'#2d8a56'};
+  let cards='';
+  checkpointsData.forEach(cp=>{
+    const url=getQRUrl(cp,300);
+    cards+=`<div class="qr-card">
+      <div class="qr-img"><img src="${url}" alt="QR ${cp.code}"></div>
+      <div class="qr-info">
+        <div class="qr-icon">${cp.icon}</div>
+        <div class="qr-name">${cp.name}</div>
+        <div class="qr-code">${cp.code}</div>
+        <div class="qr-zone" style="background:${zc[cp.zone]||'#888'}15;color:${zc[cp.zone]||'#888'}">${cp.zone}</div>
+      </div>
+    </div>`;
+  });
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>QR Codes - GuardTour Checkpoints</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;padding:20px;color:#1a1d26}
+.instructions{background:#f0f7ff;border:2px dashed #1a7fb5;border-radius:12px;padding:20px;margin-bottom:24px;page-break-after:always}
+.instructions h1{font-size:20px;margin-bottom:8px}
+.instructions ol{margin-left:20px;font-size:14px;line-height:2}
+.instructions p{font-size:13px;color:#555;margin-top:10px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.qr-card{border:2px solid #e5e7ec;border-radius:14px;padding:16px;text-align:center;page-break-inside:avoid}
+.qr-img img{width:200px;height:200px}
+.qr-info{margin-top:10px}
+.qr-icon{font-size:28px;margin-bottom:4px}
+.qr-name{font-size:16px;font-weight:700}
+.qr-code{font-size:13px;font-family:monospace;color:#888;margin:2px 0 6px}
+.qr-zone{display:inline-block;padding:3px 12px;border-radius:6px;font-size:12px;font-weight:600}
+@media print{
+  body{padding:10px}
+  .no-print{display:none!important}
+  .grid{grid-template-columns:repeat(2,1fr);gap:12px}
+  .qr-card{border:1.5px solid #ccc;padding:12px}
+  .qr-img img{width:180px;height:180px}
+}
+</style></head><body>
+<div class="instructions no-print">
+  <h1>🖨️ Códigos QR - GuardTour</h1>
+  <p><strong>${checkpointsData.length} checkpoints</strong> · Grupo SARP</p>
+  <ol>
+    <li><strong>Imprimir:</strong> Presiona Ctrl+P (o Cmd+P en Mac) para imprimir esta página</li>
+    <li><strong>Plastificar:</strong> Recorta cada tarjeta y plastifícala para protegerla del clima</li>
+    <li><strong>Pegar:</strong> Fija cada QR en su punto de control correspondiente, a la altura de los ojos</li>
+  </ol>
+  <p>💡 Usa papel grueso o cartulina para mayor durabilidad. Asegúrate de que el QR quede visible y sin obstrucciones.</p>
+  <button onclick="window.print()" style="margin-top:12px;padding:10px 24px;background:#1a7fb5;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer">🖨️ Imprimir Ahora</button>
+</div>
+<div class="grid">${cards}</div>
+</body></html>`);
+  w.document.close();
+}
+
+function showCheckpointForm(cp=null){
+  document.getElementById('modal-body').innerHTML=`<h3 style="font-size:16px;font-weight:700;margin-bottom:16px">${cp?'Editar':'Nuevo'} Checkpoint</h3>
+    <div class="field"><label>Código</label><input id="cpf-code" value="${cp?.code||''}" placeholder="CP009" ${cp?'readonly':''}></div>
+    <div class="field"><label>Nombre</label><input id="cpf-name" value="${cp?.name||''}" placeholder="Patio de Carga"></div>
+    <div class="field"><label>Zona</label><select id="cpf-zone"><option ${cp?.zone==='Perímetro'?'selected':''}>Perímetro</option><option ${cp?.zone==='Interior'?'selected':''}>Interior</option><option ${cp?.zone==='Exterior'?'selected':''}>Exterior</option></select></div>
+    <div class="field"><label>Icono</label><input id="cpf-icon" value="${cp?.icon||'📍'}" style="font-size:20px;width:60px"></div>
+    <div class="field"><label>Orden</label><input id="cpf-order" type="number" value="${cp?.sort_order||checkpointsData.length+1}"></div>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button class="btn btn-ghost" onclick="closeModal()" style="flex:1">Cancelar</button>
+      <button class="btn btn-brand" onclick="saveCheckpoint(${cp?`'${cp.id}'`:'null'})" style="flex:1">Guardar</button></div>`;
+  openModal();
+}
+
+async function saveCheckpoint(id){
+  const data={code:document.getElementById('cpf-code').value,name:document.getElementById('cpf-name').value,zone:document.getElementById('cpf-zone').value,icon:document.getElementById('cpf-icon').value,sort_order:parseInt(document.getElementById('cpf-order').value)};
+  if(!data.code||!data.name)return alert('Código y nombre requeridos');
+  const r=id?await apiFetch('/checkpoints/'+id,{method:'PUT',body:JSON.stringify(data)}):await apiFetch('/checkpoints',{method:'POST',body:JSON.stringify(data)});
+  if(r){closeModal();renderCheckpoints(document.getElementById('admin-content'));}else alert(r?.error||'Error');
+}
+
+// ROUNDS
+async function renderRounds(c){
+  const d=await apiFetch('/rounds?limit=30');
+  if(!d){c.innerHTML='<p style="color:var(--danger)">Error</p>';return;}
+  const stC={completed:'var(--success)',incomplete:'var(--accent)',missed:'var(--danger)',in_progress:'var(--accent)'};
+  const stL={completed:'Completada',incomplete:'Incompleta',missed:'No Realizada',in_progress:'En Curso'};
+  let h='<div class="table"><div class="table-header" style="grid-template-columns:.6fr 1fr .9fr .6fr .7fr .5fr .5fr"><span>Fecha</span><span>Guardia</span><span>Ronda</span><span>Hora</span><span>Progreso</span><span>Dur.</span><span>Estado</span></div>';
+  (d.rounds||[]).forEach(r=>{
+    const pct=r.total_checkpoints>0?Math.round(r.scanned_checkpoints/r.total_checkpoints*100):0;
+    h+=`<div class="table-row" style="grid-template-columns:.6fr 1fr .9fr .6fr .7fr .5fr .5fr" onclick="showRoundDetail('${r.id}')">
+      <span style="font-size:11px;color:var(--muted)">${new Date(r.started_at).toLocaleDateString('es-VE',{day:'numeric',month:'short'})}</span>
+      <div style="display:flex;align-items:center;gap:6px"><div class="avatar" style="background:${r.guard_color}12;color:${r.guard_color}">${r.guard_avatar}</div><span style="font-size:12px">${r.guard_name}</span></div>
+      <span style="font-size:12px;color:var(--muted)">${r.schedule_name}</span>
+      <span style="font-size:12px;font-family:monospace">${new Date(r.started_at).toLocaleTimeString('es-VE',{hour:'2-digit',minute:'2-digit'})}</span>
+      <div><div style="height:4px;width:50px;background:var(--border);border-radius:2px;overflow:hidden"><div style="height:100%;width:${pct}%;background:${stC[r.status]};border-radius:2px"></div></div><span style="font-size:10px;color:var(--muted)">${r.scanned_checkpoints}/${r.total_checkpoints}</span></div>
+      <span style="font-size:11px;font-family:monospace">${r.duration_minutes?r.duration_minutes+'m':'—'}</span>
+      <span class="badge" style="background:${stC[r.status]}12;color:${stC[r.status]}">${stL[r.status]}</span></div>`;
+  });
+  h+='</div>';
+  c.innerHTML=h;
+}
+
+async function showRoundDetail(id){
+  const d=await apiFetch('/rounds/'+id+'/detail');
+  if(!d){alert('Error cargando detalle');return;}
+  const stC={completed:'var(--success)',incomplete:'var(--accent)',missed:'var(--danger)',in_progress:'var(--accent)'};
+  const stL={completed:'Completada',incomplete:'Incompleta',missed:'No Realizada',in_progress:'En Curso'};
+  const startDate=new Date(d.started_at);
+  const endDate=d.ended_at?new Date(d.ended_at):null;
+
+  let h=`<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px">
+    <div><h3 style="font-size:16px;font-weight:700;margin-bottom:2px">${d.schedule_name}</h3>
+    <div style="font-size:12px;color:var(--muted)">${d.guard_name} · ${startDate.toLocaleDateString('es-VE',{weekday:'long',day:'numeric',month:'long'})}</div></div>
+    <span class="badge" style="background:${stC[d.status]}12;color:${stC[d.status]};font-size:12px">${stL[d.status]}</span></div>`;
+
+  h+=`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px">
+    <div style="background:var(--bg);border-radius:8px;padding:10px;text-align:center"><div style="font-size:10px;color:var(--muted)">Inicio</div><div style="font-weight:700;font-family:monospace">${startDate.toLocaleTimeString('es-VE',{hour:'2-digit',minute:'2-digit'})}</div></div>
+    <div style="background:var(--bg);border-radius:8px;padding:10px;text-align:center"><div style="font-size:10px;color:var(--muted)">Fin</div><div style="font-weight:700;font-family:monospace">${endDate?endDate.toLocaleTimeString('es-VE',{hour:'2-digit',minute:'2-digit'}):'—'}</div></div>
+    <div style="background:var(--bg);border-radius:8px;padding:10px;text-align:center"><div style="font-size:10px;color:var(--muted)">Duración</div><div style="font-weight:700;font-family:monospace">${d.duration_minutes?d.duration_minutes+'m':'—'}</div></div></div>`;
+
+  // Progress
+  const pct=d.total_checkpoints>0?Math.round(d.scanned_checkpoints/d.total_checkpoints*100):0;
+  h+=`<div style="margin-bottom:16px"><div style="display:flex;justify-content:space-between;margin-bottom:4px"><span style="font-size:12px;color:var(--muted)">Progreso</span><span style="font-size:12px;font-weight:600">${d.scanned_checkpoints}/${d.total_checkpoints} (${pct}%)</span></div>
+    <div style="height:6px;background:var(--border);border-radius:3px;overflow:hidden"><div style="height:100%;width:${pct}%;background:${stC[d.status]};border-radius:3px"></div></div></div>`;
+
+  // Timeline of checkpoints
+  h+='<div style="font-size:12px;font-weight:600;color:var(--muted);margin-bottom:8px">TIMELINE DE ESCANEOS</div>';
+  const scannedIds=(d.scans||[]).map(s=>s.checkpoint_id);
+  (d.all_checkpoints||[]).forEach((cp,i)=>{
+    const scan=(d.scans||[]).find(s=>s.checkpoint_id===cp.id);
+    const done=!!scan;
+    const scanTime=scan?new Date(scan.scanned_at).toLocaleTimeString('es-VE',{hour:'2-digit',minute:'2-digit',second:'2-digit'}):'';
+    h+=`<div style="display:flex;align-items:center;gap:10px;padding:8px 0;${i<(d.all_checkpoints||[]).length-1?'border-bottom:1px solid #f0f1f4':''}">
+      <div style="width:28px;height:28px;border-radius:7px;background:${done?'#2d8a5612':'var(--bg)'};display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0">${done?'<span style="color:var(--success);font-weight:700">✓</span>':(cp.icon||'📍')}</div>
+      <div style="flex:1"><div style="font-size:13px;font-weight:${done?600:400};color:${done?'var(--success)':'var(--muted)'}">${cp.name}</div>
+      <div style="font-size:10px;color:var(--muted)">${cp.code} · ${cp.zone}</div></div>
+      <span style="font-size:11px;font-family:monospace;color:${done?'var(--success)':'var(--muted)'}">${scanTime||'—'}</span></div>`;
+  });
+
+  // GPS trail info
+  const gpsCount=(d.gps_trail||[]).length;
+  if(gpsCount>0){
+    h+=`<div style="margin-top:14px;padding:10px;background:var(--bg);border-radius:8px">
+      <div style="font-size:11px;color:var(--muted)">📍 GPS Trail: ${gpsCount} puntos registrados</div></div>`;
+  }
+
+  h+=`<button class="btn btn-ghost" onclick="closeModal()" style="margin-top:14px">Cerrar</button>`;
+  document.getElementById('modal-body').innerHTML=h;
+  openModal();
+}
+
+// INCIDENTS
+async function renderIncidentsList(c){
+  incidentsData=(await apiFetch('/incidents?limit=30'))||[];
+  const uc={low:'#3472b8',medium:'#e67e22',high:'#d97706',critical:'#d94040'};
+  const ul={low:'Baja',medium:'Media',high:'Alta',critical:'Crítica'};
+  const sl={pending:{l:'Pendiente',c:'var(--accent)'},reviewed:{l:'Revisada',c:'var(--brand)'},resolved:{l:'Resuelta',c:'var(--success)'}};
+  let h='';
+  incidentsData.forEach(i=>{
+    const s=sl[i.status]||sl.pending;
+    h+=`<div class="card" style="margin-bottom:10px;border-left:3px solid ${uc[i.urgency]}">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px">
+        <div><span style="font-weight:600;font-size:14px">${i.title}</span><div style="font-size:12px;color:var(--muted);margin-top:2px">${i.guard_name} · ${i.checkpoint_name||''} · ${new Date(i.created_at).toLocaleString('es-VE')} ${i.photo_url?`· <a href="${i.photo_url}?token=${token}" target="_blank" style="color:var(--brand);text-decoration:none">📷 Ver foto</a>`:''}</div></div>
+        <div style="display:flex;gap:5px"><span class="badge" style="background:${uc[i.urgency]}15;color:${uc[i.urgency]}">${ul[i.urgency]}</span><span class="badge" style="background:${s.c}12;color:${s.c}">${s.l}</span></div></div>
+      <p style="font-size:13px;color:var(--muted);line-height:1.5;margin-bottom:${i.photo_url||i.status==='pending'?10:0}px">${i.description||''}</p>
+      ${i.photo_url?`<a href="${i.photo_url}?token=${token}" target="_blank"><img src="${i.photo_url}?token=${token}" style="max-width:120px;max-height:80px;border-radius:8px;border:1px solid var(--border);object-fit:cover;margin-bottom:${i.status==='pending'?10:0}px;cursor:pointer"></a>`:''}
+      ${i.status==='pending'?`<div style="display:flex;gap:6px">
+        <button class="btn btn-ghost btn-sm" onclick="reviewIncident('${i.id}')">Marcar Revisada</button>
+        <button class="btn btn-ghost btn-sm" style="color:var(--success)" onclick="resolveIncident('${i.id}')">Marcar Resuelta</button></div>`:''}</div>`;
+  });
+  c.innerHTML=h||'<p style="text-align:center;color:var(--muted);padding:40px">Sin novedades</p>';
+}
+
+async function reviewIncident(id){await apiFetch('/incidents/'+id+'/review',{method:'PUT'});renderIncidentsList(document.getElementById('admin-content'));}
+async function resolveIncident(id){await apiFetch('/incidents/'+id+'/resolve',{method:'PUT',body:JSON.stringify({})});renderIncidentsList(document.getElementById('admin-content'));}
+
+// ALERTS
+async function renderAlerts(c){
+  const d=await apiFetch('/alerts');
+  if(!d){c.innerHTML='<p style="color:var(--danger)">Error</p>';return;}
+  let h='';
+  if(d.panic_alerts?.length>0){
+    h+='<h3 style="font-size:14px;font-weight:600;margin-bottom:10px;color:var(--danger)">🚨 Alertas de Pánico Sin Atender</h3>';
+    d.panic_alerts.forEach(a=>{
+      h+=`<div class="card" style="margin-bottom:8px;border:2px solid var(--danger)">
+        <div style="font-weight:600">${a.guard_name} - ALERTA DE PÁNICO</div>
+        <div style="font-size:12px;color:var(--muted)">${new Date(a.created_at).toLocaleString('es-VE')} · GPS: ${a.latitude}, ${a.longitude}</div>
+        <button class="btn btn-danger btn-sm" onclick="ackPanic('${a.id}')" style="margin-top:8px">Reconocer Alerta</button></div>`;
+    });
+  }
+  h+='<h3 style="font-size:14px;font-weight:600;margin:16px 0 10px;color:var(--muted)">Alertas del Sistema</h3>';
+  (d.system_alerts||[]).forEach(a=>{
+    h+=`<div class="card" style="margin-bottom:6px;padding:12px 14px"><div style="font-size:13px">${a.message}</div><div style="font-size:11px;color:var(--muted)">${a.guard_name||''} · ${new Date(a.created_at).toLocaleString('es-VE')}</div></div>`;
+  });
+  if(!d.panic_alerts?.length && !d.system_alerts?.length) h='<p style="text-align:center;color:var(--muted);padding:40px">Sin alertas</p>';
+  c.innerHTML=h;
+}
+
+async function ackPanic(id){await apiFetch('/alerts/panic/'+id+'/ack',{method:'PUT'});renderAlerts(document.getElementById('admin-content'));}
+
+// ASSIGNMENTS
+let assignWeekStart = null;
+let assignmentsData = [];
+
+function getMonday(d) {
+  const dt = new Date(d);
+  const day = dt.getDay();
+  const diff = dt.getDate() - day + (day === 0 ? -6 : 1);
+  dt.setDate(diff);
+  dt.setHours(0,0,0,0);
+  return dt;
+}
+
+function fmtDate(d) {
+  return d.toISOString().split('T')[0];
+}
+
+function getDayLabel(d) {
+  return d.toLocaleDateString('es-VE',{weekday:'short',day:'numeric',month:'short'});
+}
+
+async function renderAssignments(c) {
+  if (!assignWeekStart) assignWeekStart = getMonday(new Date());
+  guardsData = await apiFetch('/guards') || [];
+  schedulesData = await apiFetch('/schedules') || [];
+
+  const ws = fmtDate(assignWeekStart);
+  assignmentsData = await apiFetch('/assignments?week_start='+ws) || [];
+
+  const days = [];
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(assignWeekStart);
+    d.setDate(d.getDate() + i);
+    days.push(d);
+  }
+
+  const prevWeek = new Date(assignWeekStart); prevWeek.setDate(prevWeek.getDate() - 7);
+  const nextWeek = new Date(assignWeekStart); nextWeek.setDate(nextWeek.getDate() + 7);
+
+  let h = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+    <div style="display:flex;align-items:center;gap:8px">
+      <button class="btn btn-ghost btn-sm" onclick="assignWeekStart=new Date('${fmtDate(prevWeek)}');renderAssignments(document.getElementById('admin-content'))">◀</button>
+      <span style="font-weight:600;font-size:14px">Semana del ${assignWeekStart.toLocaleDateString('es-VE',{day:'numeric',month:'long',year:'numeric'})}</span>
+      <button class="btn btn-ghost btn-sm" onclick="assignWeekStart=new Date('${fmtDate(nextWeek)}');renderAssignments(document.getElementById('admin-content'))">▶</button>
+    </div>
+    <div style="display:flex;gap:6px">
+      <button class="btn btn-accent btn-sm" onclick="showCopyWeek()">📋 Copiar semana</button>
+      <button class="btn btn-brand btn-sm" onclick="showAssignForm()">+ Asignar Ronda</button>
+    </div>
+  </div>`;
+
+  const today = fmtDate(new Date());
+  const dayNames = ['dom','lun','mar','mié','jue','vie','sáb'];
+  const activeGuards = guardsData.filter(g => g.active);
+
+  // Weekly calendar grid
+  h += '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:18px">';
+  days.forEach(d => {
+    const ds = fmtDate(d);
+    const isToday = ds === today;
+    const dow = d.getDay();
+    const isSun = dow === 0;
+    const isSat = dow === 6;
+    const dayAssigns = assignmentsData.filter(a => a.assigned_date.split('T')[0] === ds);
+    const hasHoliday = dayAssigns.some(a => a.is_holiday);
+
+    h += `<div class="card" style="padding:10px;${isToday?'border-color:var(--brand);box-shadow:0 0 0 2px #1a7fb520':''}${isSun||hasHoliday?';background:#fff5f5':''}">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <div><div style="font-weight:700;font-size:12px;${isToday?'color:var(--brand)':''}">${dayNames[dow].toUpperCase()}</div>
+        <div style="font-size:16px;font-weight:700">${d.getDate()}</div></div>
+        <div style="display:flex;gap:3px">
+          ${hasHoliday?'<span class="badge" style="background:#d9404015;color:var(--danger);font-size:9px">Feriado</span>':''}
+          <button class="btn btn-ghost" style="width:22px;height:22px;padding:0;font-size:10px;border-radius:6px" onclick="toggleHoliday('${ds}',${!hasHoliday})" title="${hasHoliday?'Quitar feriado':'Marcar feriado'}">🏖️</button>
+        </div>
+      </div>`;
+
+    if (dayAssigns.length === 0) {
+      h += `<p style="font-size:10px;color:var(--muted);text-align:center;padding:8px 0">Sin asignaciones</p>`;
+    } else {
+      dayAssigns.forEach(a => {
+        const stC = {pending:'var(--muted)',completed:'var(--success)',missed:'var(--danger)'};
+        h += `<div style="padding:5px 6px;background:${a.guard_color||'#3472b8'}08;border-radius:6px;margin-bottom:3px;border-left:3px solid ${a.guard_color||'#3472b8'}">
+          <div style="font-size:10px;font-weight:600;color:${a.guard_color||'var(--text)'}">${a.guard_avatar} ${a.guard_name?.split(' ')[0]||''}</div>
+          <div style="font-size:9px;color:var(--muted)">${a.start_time||''}-${a.end_time||''} ${a.schedule_name?.replace('Ronda ','')}</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:2px">
+            <div style="width:5px;height:5px;border-radius:50%;background:${stC[a.status]}"></div>
+            <button onclick="deleteAssignment('${a.id}')" style="background:none;border:none;cursor:pointer;font-size:9px;color:var(--muted);padding:0">✕</button>
+          </div>
+        </div>`;
+      });
+    }
+
+    h += `<button class="btn btn-ghost" style="width:100%;padding:3px;font-size:10px;margin-top:4px;border-radius:5px" onclick="showAssignForm('${ds}')">+ Asignar</button>`;
+    h += '</div>';
+  });
+  h += '</div>';
+
+  // Guard summary table
+  h += '<div class="card"><h3 style="font-size:13px;font-weight:600;margin-bottom:12px;color:var(--muted)">Resumen por Guardia</h3>';
+  h += '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px">';
+  h += '<tr style="border-bottom:1px solid var(--border)"><th style="text-align:left;padding:6px 8px;color:var(--muted);font-size:10px">Guardia</th>';
+  days.forEach(d => {
+    const isToday = fmtDate(d) === today;
+    h += `<th style="text-align:center;padding:6px 4px;font-size:10px;${isToday?'color:var(--brand);font-weight:700':'color:var(--muted)'}">${dayNames[d.getDay()].toUpperCase()} ${d.getDate()}</th>`;
+  });
+  h += '</tr>';
+  activeGuards.forEach(g => {
+    h += `<tr style="border-bottom:1px solid #f0f1f4"><td style="padding:8px;display:flex;align-items:center;gap:6px">
+      <div class="avatar" style="width:24px;height:24px;font-size:9px;background:${g.color}12;color:${g.color}">${g.avatar}</div>
+      <span style="font-weight:500">${g.name}</span></td>`;
+    days.forEach(d => {
+      const ds = fmtDate(d);
+      const ga = assignmentsData.filter(a => a.assigned_date.split('T')[0] === ds && a.guard_id === g.id);
+      h += '<td style="text-align:center;padding:4px">';
+      if (ga.length === 0) {
+        h += '<span style="color:var(--muted)">—</span>';
+      } else {
+        ga.forEach(a => {
+          h += `<div class="badge" style="background:${g.color}12;color:${g.color};font-size:9px;margin:1px 0;display:block">${a.start_time||''}</div>`;
+        });
+      }
+      h += '</td>';
+    });
+    h += '</tr>';
+  });
+  h += '</table></div></div>';
+
+  c.innerHTML = h;
+}
+
+function showAssignForm(preDate) {
+  const activeGuards = guardsData.filter(g => g.active);
+  const today = preDate || fmtDate(new Date());
+  document.getElementById('modal-body').innerHTML = `
+    <h3 style="font-size:16px;font-weight:700;margin-bottom:16px">Asignar Ronda</h3>
+    <div class="field"><label>Fecha</label><input type="date" id="af-date" value="${today}"></div>
+    <div class="field"><label>Guardia</label><select id="af-guard">${activeGuards.map(g=>`<option value="${g.id}">${g.avatar} ${g.name}</option>`).join('')}</select></div>
+    <div class="field"><label>Rondas a asignar</label>
+      <div id="af-schedules" style="display:flex;flex-direction:column;gap:6px;margin-top:6px">
+        ${schedulesData.map(s=>`<label style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--bg);border-radius:8px;cursor:pointer;font-size:13px">
+          <input type="checkbox" value="${s.id}" style="width:auto"> ${s.name}
+          <span style="color:var(--muted);font-size:11px;margin-left:auto">${s.start_time||''}-${s.end_time||''}</span></label>`).join('')}
+      </div>
+    </div>
+    <div class="field"><label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="af-holiday" style="width:auto"> Día feriado (aplican rondas de domingo)</label></div>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button class="btn btn-ghost" onclick="closeModal()" style="flex:1">Cancelar</button>
+      <button class="btn btn-brand" onclick="saveAssignment()" style="flex:1">Asignar</button>
+    </div>`;
+  openModal();
+}
+
+async function saveAssignment() {
+  const date = document.getElementById('af-date').value;
+  const guard_id = document.getElementById('af-guard').value;
+  const schedule_ids = Array.from(document.querySelectorAll('#af-schedules input:checked')).map(i => i.value);
+  const is_holiday = document.getElementById('af-holiday').checked;
+  if (!date || !guard_id || schedule_ids.length === 0) return alert('Selecciona fecha, guardia y al menos una ronda');
+
+  const r = await apiFetch('/assignments', { method: 'POST', body: JSON.stringify({ schedule_ids, guard_id, assigned_date: date, is_holiday }) });
+  if (r) { closeModal(); renderAssignments(document.getElementById('admin-content')); }
+  else alert('Error al asignar');
+}
+
+async function deleteAssignment(id) {
+  if (!confirm('¿Eliminar esta asignación?')) return;
+  await apiFetch('/assignments/' + id, { method: 'DELETE' });
+  renderAssignments(document.getElementById('admin-content'));
+}
+
+async function toggleHoliday(date, isHoliday) {
+  const dayAssigns = assignmentsData.filter(a => a.assigned_date.split('T')[0] === date);
+  if (isHoliday && dayAssigns.length === 0) {
+    alert('Primero asigna rondas para este día. Usa las rondas de Domingo/Feriado.');
+    return;
+  }
+  // Update all assignments for this date
+  for (const a of dayAssigns) {
+    await apiFetch('/assignments/' + a.id, { method: 'DELETE' });
+  }
+  if (isHoliday) {
+    // Re-create with holiday flag
+    for (const a of dayAssigns) {
+      await apiFetch('/assignments', { method: 'POST', body: JSON.stringify({ schedule_id: a.schedule_id, guard_id: a.guard_id, assigned_date: date, is_holiday: true }) });
+    }
+  } else {
+    // Re-create without holiday
+    for (const a of dayAssigns) {
+      await apiFetch('/assignments', { method: 'POST', body: JSON.stringify({ schedule_id: a.schedule_id, guard_id: a.guard_id, assigned_date: date, is_holiday: false }) });
+    }
+  }
+  renderAssignments(document.getElementById('admin-content'));
+}
+
+function showCopyWeek() {
+  const ws = fmtDate(assignWeekStart);
+  const nextWs = new Date(assignWeekStart); nextWs.setDate(nextWs.getDate() + 7);
+  const prevWs = new Date(assignWeekStart); prevWs.setDate(prevWs.getDate() - 7);
+  document.getElementById('modal-body').innerHTML = `
+    <h3 style="font-size:16px;font-weight:700;margin-bottom:8px">Copiar Semana</h3>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:16px">Copia todas las asignaciones de la semana actual a otra semana.</p>
+    <div class="field"><label>Semana actual</label><input value="Semana del ${assignWeekStart.toLocaleDateString('es-VE',{day:'numeric',month:'long'})}" readonly style="color:var(--muted)"></div>
+    <div class="field"><label>Copiar a la semana del</label>
+      <input type="date" id="cw-target" value="${fmtDate(nextWs)}">
+    </div>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button class="btn btn-ghost" onclick="closeModal()" style="flex:1">Cancelar</button>
+      <button class="btn btn-accent" onclick="doCopyWeek()" style="flex:1">📋 Copiar</button>
+    </div>`;
+  openModal();
+}
+
+async function doCopyWeek() {
+  const targetDate = document.getElementById('cw-target').value;
+  if (!targetDate) return alert('Selecciona fecha destino');
+  const targetMonday = getMonday(new Date(targetDate + 'T12:00:00'));
+
+  if (assignmentsData.length === 0) return alert('No hay asignaciones en la semana actual para copiar');
+
+  const assignments = [];
+  const srcMonday = assignWeekStart;
+
+  assignmentsData.forEach(a => {
+    const srcDate = new Date(a.assigned_date.split('T')[0] + 'T12:00:00');
+    const dayOffset = Math.round((srcDate - srcMonday) / 86400000);
+    const newDate = new Date(targetMonday);
+    newDate.setDate(newDate.getDate() + dayOffset);
+    assignments.push({
+      schedule_id: a.schedule_id,
+      guard_id: a.guard_id,
+      assigned_date: fmtDate(newDate),
+      is_holiday: a.is_holiday
+    });
+  });
+
+  const r = await apiFetch('/assignments/bulk', { method: 'POST', body: JSON.stringify({ assignments }) });
+  if (r) {
+    closeModal();
+    assignWeekStart = targetMonday;
+    renderAssignments(document.getElementById('admin-content'));
+  } else {
+    alert('Error al copiar');
+  }
+}
+
+// MODAL
+function openModal(){document.getElementById('modal-overlay').style.display='flex';}
+function closeModal(){document.getElementById('modal-overlay').style.display='none';}
+document.getElementById('modal-overlay').addEventListener('click',e=>{if(e.target===e.currentTarget)closeModal();});
+
+// INIT
+if(token&&adminUser) showAdmin();
+</script>
+</body>
+</html>
